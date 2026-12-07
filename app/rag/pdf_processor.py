@@ -98,13 +98,13 @@ class PDFProcessor:
             return chunks
 
         # Fallback for Scanned / Image-based PDFs (e.g. Canva CV)
-        print(f"[2/2] No selectable text found. Invoking Gemini 3.8 Flash Vision OCR...")
+        print("[2/2] No selectable text found. Invoking Gemini Vision OCR...")
         chunks = self._extract_with_gemini_vision(file_path, filename)
         return chunks
 
     def _extract_with_gemini_vision(self, file_path: str, filename: str) -> List[DocumentChunk]:
         import google.generativeai as genai
-        from app.config import Config
+        from app.config import Config, resolve_model_name
 
         api_key = Config.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY", "")
         if not api_key:
@@ -115,7 +115,7 @@ class PDFProcessor:
         with open(file_path, "rb") as f:
             pdf_data = f.read()
 
-        prompt = """Extract all readable text, contact details, skills, experience, projects, and education from this document.
+        prompt = """Extract all readable text cleanly from this PDF.
 Format pages as:
 === PAGE 1 ===
 <full text of page 1>"""
@@ -125,11 +125,13 @@ Format pages as:
             "data": pdf_data
         }
 
-        # Active Google model: gemini-3.8-flash
-        model_name = "gemini-3.8-flash"
+        model_name = resolve_model_name()
         print(f"Attempting Vision OCR with model: {model_name}...")
         model = genai.GenerativeModel(model_name)
-        response = model.generate_content([pdf_part, prompt])
+        response = model.generate_content(
+            [pdf_part, prompt],
+            request_options={"timeout": 35}
+        )
 
         if not response or not response.text:
             raise ValueError("Vision OCR returned empty response. Please verify the PDF.")

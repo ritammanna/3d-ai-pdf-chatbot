@@ -1,0 +1,79 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 7 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 939 >>
+stream
+BT
+/F1 12 Tf
+50 740 Td
+16 TL
+(Hybrid Retrieval-Augmented Generation \(RAG\) Architecture Overview) Tj T*
+(Author: Ritam Manna | System Design & Technical Specification) Tj T*
+() Tj T*
+(1. Executive Summary) Tj T*
+(Modern document intelligence platforms require sub-second retrieval, accurate) Tj T*
+(page-level citations, and low-latency streaming generation. This application) Tj T*
+(combines a FastAPI backend, BM25 Okapi lexical ranking, Vision OCR fallback,) Tj T*
+(and Gemini Flash streaming inference to deliver verifiable answers.) Tj T*
+() Tj T*
+(2. Core System Metrics & Performance Targets) Tj T*
+(- Document Ingestion Latency: Under 150ms for standard multi-page PDFs.) Tj T*
+(- Retrieval Complexity: BM25 scoring with sub-10ms ranking across chunks.) Tj T*
+(- Time to First Token \(TTFT\): 400ms - 800ms via NDJSON response streaming.) Tj T*
+(- Citation Precision: 100% deterministic page mapping per retrieved chunk.) Tj T*
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /Font << /F1 7 0 R >> >> >>
+endobj
+6 0 obj
+<< /Length 920 >>
+stream
+BT
+/F1 12 Tf
+50 740 Td
+16 TL
+(3. Ingestion & OCR Pipeline \(Page 2\)) Tj T*
+(Uploaded PDFs are first parsed natively with PyPDF for instant text extraction.) Tj T*
+(If a document is scanned or image-based with zero selectable text layers,) Tj T*
+(the pipeline automatically routes the document to Multimodal Vision OCR.) Tj T*
+() Tj T*
+(4. Chunking & Retrieval Strategy) Tj T*
+(Text is segmented using RecursiveCharacterTextSplitter with chunk_size=1000) Tj T*
+(and chunk_overlap=200 to preserve cross-sentence semantic continuity.) Tj T*
+(BM25 Okapi ranks chunks using term frequency saturation \(k1=1.5\) and) Tj T*
+(document length normalization \(b=0.75\), preventing long-chunk bias.) Tj T*
+() Tj T*
+(5. Frontend Engineering & Spatial Interface) Tj T*
+(The workspace uses responsive Tailwind CSS, live Markdown streaming,) Tj T*
+(real-time upload progress tracking, and a subtle Three.js spatial backdrop.) Tj T*
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000247 00000 n 
+0000001237 00000 n 
+0000001363 00000 n 
+0000002334 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+2404
+%%EOF

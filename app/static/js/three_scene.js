@@ -1,163 +1,103 @@
 /**
- * 3D Holographic Neural Core & Particle Field
- * Built with Three.js for AI PDF Chatbot 3D
+ * Subtle Architectural 3D Spatial Canvas
+ * Built with Three.js for restrained depth without visual noise.
  */
 
-class HologramScene {
+class SpatialScene {
   constructor(canvasId) {
     this.canvas = document.getElementById(canvasId);
-    if (!this.canvas) return;
+    if (!this.canvas || typeof THREE === 'undefined') return;
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(
-      60,
+      55,
       window.innerWidth / window.innerHeight,
       0.1,
       1000
     );
-    this.camera.position.z = window.innerWidth < 768 ? 31 : 24;
+    this.camera.position.z = window.innerWidth < 768 ? 34 : 28;
 
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
       alpha: true,
-      antialias: true
+      antialias: true,
     });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
 
     this.mouseX = 0;
     this.mouseY = 0;
     this.targetMouseX = 0;
     this.targetMouseY = 0;
     this.isQuerying = false;
+    this.enabled = true;
 
-    this.initLights();
-    this.initCore();
+    this.initGeometry();
     this.initParticles();
-    this.initRings();
     this.addEventListeners();
     this.animate();
   }
 
-  initLights() {
-    const ambientLight = new THREE.AmbientLight(0x0f172a, 2.5);
-    this.scene.add(ambientLight);
-
-    this.pointLight1 = new THREE.PointLight(0x38bdf8, 3, 50);
-    this.pointLight1.position.set(10, 15, 12);
-    this.scene.add(this.pointLight1);
-
-    this.pointLight2 = new THREE.PointLight(0xc084fc, 2.5, 50);
-    this.pointLight2.position.set(-12, -10, -8);
-    this.scene.add(this.pointLight2);
-  }
-
-  initCore() {
+  initGeometry() {
     this.coreGroup = new THREE.Group();
+    this.coreGroup.position.set(window.innerWidth < 768 ? 0 : 4, 0, -4);
 
-    // Inner glowing icosahedron (Neural Core)
-    const geometry = new THREE.IcosahedronGeometry(4.5, 1);
-    const wireframeMat = new THREE.MeshStandardMaterial({
-      color: 0x38bdf8,
+    // Subtle geometric lattice
+    const outerGeo = new THREE.IcosahedronGeometry(5.8, 1);
+    const outerMat = new THREE.MeshBasicMaterial({
+      color: 0x6366f1,
       wireframe: true,
       transparent: true,
-      opacity: 0.45,
-      roughness: 0.2,
-      metalness: 0.9
+      opacity: 0.14,
     });
-    this.coreMesh = new THREE.Mesh(geometry, wireframeMat);
+    this.coreMesh = new THREE.Mesh(outerGeo, outerMat);
     this.coreGroup.add(this.coreMesh);
 
-    // Inner glowing sphere
-    const innerGeo = new THREE.SphereGeometry(2.8, 32, 32);
-    const innerMat = new THREE.MeshStandardMaterial({
-      color: 0x0284c7,
-      roughness: 0.1,
-      metalness: 0.8,
-      transparent: true,
-      opacity: 0.35
-    });
-    this.innerSphere = new THREE.Mesh(innerGeo, innerMat);
-    this.coreGroup.add(this.innerSphere);
-
-    // Document Hologram Planes (Mini 3D cards orbiting inside)
-    const cardGeo = new THREE.PlaneGeometry(1.6, 2.2);
-    const cardMat = new THREE.MeshBasicMaterial({
-      color: 0x7dd3fc,
+    const innerGeo = new THREE.OctahedronGeometry(3.2, 0);
+    const innerMat = new THREE.MeshBasicMaterial({
+      color: 0x94a3b8,
       wireframe: true,
       transparent: true,
-      opacity: 0.3
+      opacity: 0.12,
     });
+    this.innerMesh = new THREE.Mesh(innerGeo, innerMat);
+    this.coreGroup.add(this.innerMesh);
 
-    for (let i = 0; i < 4; i++) {
-      const card = new THREE.Mesh(cardGeo, cardMat);
-      const angle = (i / 4) * Math.PI * 2;
-      card.position.set(Math.cos(angle) * 5.5, (i % 2 === 0 ? 1 : -1) * 1.5, Math.sin(angle) * 5.5);
-      card.rotation.y = -angle;
-      this.coreGroup.add(card);
-    }
-
-    this.scene.add(this.coreGroup);
-  }
-
-  initRings() {
-    // Gyroscopic Orbit Rings
-    const ringGeo = new THREE.TorusGeometry(7.2, 0.04, 16, 100);
+    const ringGeo = new THREE.TorusGeometry(8.2, 0.025, 12, 96);
     const ringMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
+      color: 0x64748b,
       transparent: true,
-      opacity: 0.4
+      opacity: 0.18,
     });
-
     this.ring1 = new THREE.Mesh(ringGeo, ringMat);
     this.ring1.rotation.x = Math.PI / 3;
     this.coreGroup.add(this.ring1);
 
-    const ringMat2 = new THREE.MeshBasicMaterial({
-      color: 0xc084fc,
-      transparent: true,
-      opacity: 0.3
-    });
-    this.ring2 = new THREE.Mesh(ringGeo, ringMat2);
-    this.ring2.rotation.y = Math.PI / 4;
-    this.coreGroup.add(this.ring2);
+    this.scene.add(this.coreGroup);
   }
 
   initParticles() {
-    const particleCount = 1200;
+    const particleCount = window.innerWidth < 768 ? 220 : 420;
     const geometry = new THREE.BufferGeometry();
     const positions = new Float32Array(particleCount * 3);
-    const colors = new Float32Array(particleCount * 3);
-
-    const color1 = new THREE.Color(0x38bdf8);
-    const color2 = new THREE.Color(0x818cf8);
-    const color3 = new THREE.Color(0xc084fc);
 
     for (let i = 0; i < particleCount * 3; i += 3) {
-      // Spread in sphere
-      const radius = 10 + Math.random() * 25;
+      const radius = 12 + Math.random() * 24;
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
 
       positions[i] = radius * Math.sin(phi) * Math.cos(theta);
       positions[i + 1] = radius * Math.sin(phi) * Math.sin(theta);
       positions[i + 2] = radius * Math.cos(phi);
-
-      const chosenColor = Math.random() > 0.6 ? color3 : (Math.random() > 0.3 ? color1 : color2);
-      colors[i] = chosenColor.r;
-      colors[i + 1] = chosenColor.g;
-      colors[i + 2] = chosenColor.b;
     }
 
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
     const material = new THREE.PointsMaterial({
-      size: 0.18,
-      vertexColors: true,
+      size: 0.11,
+      color: 0x94a3b8,
       transparent: true,
-      opacity: 0.65,
-      blending: THREE.AdditiveBlending
+      opacity: 0.35,
     });
 
     this.particles = new THREE.Points(geometry, material);
@@ -167,9 +107,12 @@ class HologramScene {
   addEventListeners() {
     window.addEventListener('resize', () => {
       this.camera.aspect = window.innerWidth / window.innerHeight;
-      this.camera.position.z = window.innerWidth < 768 ? 31 : 24;
+      this.camera.position.z = window.innerWidth < 768 ? 34 : 28;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(window.innerWidth, window.innerHeight);
+      if (this.coreGroup) {
+        this.coreGroup.position.x = window.innerWidth < 768 ? 0 : 4;
+      }
     });
 
     window.addEventListener('mousemove', (e) => {
@@ -177,54 +120,60 @@ class HologramScene {
       this.targetMouseY = (e.clientY / window.innerHeight - 0.5) * 2;
     });
 
-    window.addEventListener('touchmove', (e) => {
-      if (e.touches && e.touches.length > 0) {
-        this.targetMouseX = (e.touches[0].clientX / window.innerWidth - 0.5) * 1.4;
-        this.targetMouseY = (e.touches[0].clientY / window.innerHeight - 0.5) * 1.4;
-      }
-    }, { passive: true });
+    window.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches && e.touches.length > 0) {
+          this.targetMouseX = (e.touches[0].clientX / window.innerWidth - 0.5) * 1.4;
+          this.targetMouseY = (e.touches[0].clientY / window.innerHeight - 0.5) * 1.4;
+        }
+      },
+      { passive: true }
+    );
   }
 
   setQueryingState(active) {
     this.isQuerying = active;
-    if (active) {
-      this.pointLight1.color.setHex(0xc084fc);
-      this.coreMesh.material.color.setHex(0xc084fc);
-    } else {
-      this.pointLight1.color.setHex(0x38bdf8);
-      this.coreMesh.material.color.setHex(0x38bdf8);
+    if (this.coreMesh && this.coreMesh.material) {
+      this.coreMesh.material.opacity = active ? 0.28 : 0.14;
     }
+  }
+
+  toggleEnabled() {
+    this.enabled = !this.enabled;
+    if (this.canvas) {
+      this.canvas.classList.toggle('canvas-hidden', !this.enabled);
+    }
+    return this.enabled;
   }
 
   animate() {
     requestAnimationFrame(() => this.animate());
+    if (!this.enabled) return;
 
-    // Smooth mouse interpolation
-    this.mouseX += (this.targetMouseX - this.mouseX) * 0.05;
-    this.mouseY += (this.targetMouseY - this.mouseY) * 0.05;
+    this.mouseX += (this.targetMouseX - this.mouseX) * 0.04;
+    this.mouseY += (this.targetMouseY - this.mouseY) * 0.04;
 
-    const speed = this.isQuerying ? 0.018 : 0.005;
+    const speed = this.isQuerying ? 0.009 : 0.0022;
 
     if (this.coreGroup) {
       this.coreGroup.rotation.y += speed;
-      this.coreGroup.rotation.x = this.mouseY * 0.35;
-      this.coreGroup.position.x = this.mouseX * 2;
-      this.coreGroup.position.y = -this.mouseY * 1.5;
-
-      if (this.ring1) this.ring1.rotation.z += 0.008;
-      if (this.ring2) this.ring2.rotation.x += 0.006;
+      this.coreGroup.rotation.x = this.mouseY * 0.22;
+      this.coreGroup.position.x = (window.innerWidth < 768 ? 0 : 4) + this.mouseX * 1.2;
+      this.coreGroup.position.y = -this.mouseY * 0.9;
+      if (this.innerMesh) this.innerMesh.rotation.y -= speed * 1.4;
+      if (this.ring1) this.ring1.rotation.z += 0.0025;
     }
 
     if (this.particles) {
-      this.particles.rotation.y -= speed * 0.5;
+      this.particles.rotation.y -= speed * 0.35;
     }
 
     this.renderer.render(this.scene, this.camera);
   }
 }
 
-// Global scene instance attached on DOM load
 window.hologramScene = null;
 document.addEventListener('DOMContentLoaded', () => {
-  window.hologramScene = new HologramScene('three-canvas');
+  window.hologramScene = new SpatialScene('three-canvas');
 });

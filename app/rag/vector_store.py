@@ -23,7 +23,6 @@ class VectorStore:
 
     def add_chunks_with_embeddings(self, chunks: List[DocumentChunk], embeddings: List = None):
         self.chunks.extend(chunks)
-        total_len = 0
 
         for chunk in chunks:
             tokens = self._tokenize(chunk.text)
@@ -34,13 +33,12 @@ class VectorStore:
             self.chunk_term_freqs.append(term_freq)
             doc_len = len(tokens)
             self.doc_lengths.append(doc_len)
-            total_len += doc_len
 
             for t in set(tokens):
                 self.doc_freq[t] = self.doc_freq.get(t, 0) + 1
 
         if self.chunks:
-            self.avg_doc_len = total_len / len(self.chunks)
+            self.avg_doc_len = sum(self.doc_lengths) / len(self.chunks)
 
     def similarity_search(self, query: str, top_k: int = 4) -> List[Tuple[DocumentChunk, float]]:
         if not self.chunks:

@@ -103,41 +103,54 @@ class PDFProcessor:
         return chunks
 
     def _extract_with_gemini_vision(self, file_path: str, filename: str) -> List[DocumentChunk]:
-        import google.generativeai as genai
-        from app.config import Config, resolve_model_name
+        import base64
+        import requests
+        from app.config import Config, get_model_candidates
 
         api_key = Config.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY", "")
         if not api_key:
-            raise ValueError("GEMINI_API_KEY is not configured in .env file.")
-
-        genai.configure(api_key=api_key, transport="rest")
+            raise ValueError("GEMINI_API_KEY is not configured in environment.")
 
         with open(file_path, "rb") as f:
-            pdf_data = f.read()
+            pdf_b64 = base64.b64encode(f.read()).decode("ascii")
 
         prompt = """Extract all readable text cleanly from this PDF.
 Format pages as:
 === PAGE 1 ===
 <full text of page 1>"""
 
-        pdf_part = {
-            "mime_type": "application/pdf",
-            "data": pdf_data
+        body = {
+            "contents": [
+                {
+                    "role": "user",
+                    "parts": [
+                        {"inline_data": {"mime_type": "application/pdf", "data": pdf_b64}},
+                        {"text": prompt},
+                    ],
+                }
+            ],
+            "generationConfig": {"temperature": 0.1},
         }
 
-        model_name = resolve_model_name()
-        print(f"Attempting Vision OCR with model: {model_name}...")
-        model = genai.GenerativeModel(model_name)
-        response = model.generate_content(
-            [pdf_part, prompt],
-            request_options={"timeout": 35}
-        )
+        full_text = ""
+        last_err = "Vision OCR failed"
+        for model_name in get_model_candidates():
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+            try:
+                resp = requests.post(url, json=body, timeout=(8, 45))
+                if resp.status_code == 200:
+                    data = resp.json()
+                    parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                    full_text = "".join(p.get("text", "") for p in parts).strip()
+                    if full_text:
+                        break
+                last_err = f"{model_name} HTTP {resp.status_code}"
+            except requests.RequestException as exc:
+                last_err = f"{model_name} error: {exc}"
 
-        if not response or not response.text:
-            raise ValueError("Vision OCR returned empty response. Please verify the PDF.")
-
-        full_text = response.text
-        print(f"Vision OCR successfully extracted {len(full_text)} characters!")
+        if not full_text:
+            raise ValueError(f"Vision OCR could not read PDF ({last_err}).")
+        print(f"Vision OCR extracted {len(full_text)} characters.")
 
         page_pattern = re.compile(r'===\s*PAGE\s*(\d+)\s*===', re.IGNORECASE)
         splits = page_pattern.split(full_text)

@@ -13,10 +13,7 @@ An interactive Retrieval-Augmented Generation (RAG) PDF assistant built with **F
 - **Direct SSE Streaming:** Streams responses in real time to avoid request timeouts and improve perceived latency.
 - **Interactive 3D UI:** Three.js neural core visualization paired with a futuristic chat interface.
 
-## 📸 Preview
-<!-- Add 1-2 screenshots of your app UI here (drag & drop image into GitHub README editor) -->
-
 ## 🛠️ Tech Stack
 - **Backend:** Python, FastAPI, LangChain, Server-Sent Events (SSE)
-- **LLM:** Gemini API *(replace with exact model you use)*
+- **LLM & Embeddings:** Gemini 3.8 Flash (`gemini-3.8-flash`), `text-embedding-004`
 - **Frontend:** HTML, CSS, JavaScript, Three.js

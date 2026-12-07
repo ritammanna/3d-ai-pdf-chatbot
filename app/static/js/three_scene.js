@@ -15,7 +15,7 @@ class HologramScene {
       0.1,
       1000
     );
-    this.camera.position.z = 24;
+    this.camera.position.z = window.innerWidth < 768 ? 31 : 24;
 
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
@@ -167,6 +167,7 @@ class HologramScene {
   addEventListeners() {
     window.addEventListener('resize', () => {
       this.camera.aspect = window.innerWidth / window.innerHeight;
+      this.camera.position.z = window.innerWidth < 768 ? 31 : 24;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(window.innerWidth, window.innerHeight);
     });
@@ -175,6 +176,13 @@ class HologramScene {
       this.targetMouseX = (e.clientX / window.innerWidth - 0.5) * 2;
       this.targetMouseY = (e.clientY / window.innerHeight - 0.5) * 2;
     });
+
+    window.addEventListener('touchmove', (e) => {
+      if (e.touches && e.touches.length > 0) {
+        this.targetMouseX = (e.touches[0].clientX / window.innerWidth - 0.5) * 1.4;
+        this.targetMouseY = (e.touches[0].clientY / window.innerHeight - 0.5) * 1.4;
+      }
+    }, { passive: true });
   }
 
   setQueryingState(active) {

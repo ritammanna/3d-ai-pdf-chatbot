@@ -21,6 +21,41 @@ document.addEventListener('DOMContentLoaded', () => {
   const pdfFrame = document.getElementById('pdf-frame');
   const closePdfModal = document.getElementById('close-pdf-modal');
   const viewPdfBtn = document.getElementById('view-pdf-btn');
+  const openPdfNewtab = document.getElementById('open-pdf-newtab');
+
+  // Mobile Drawer & Quick Bar Elements
+  const pdfSidebar = document.getElementById('pdf-sidebar');
+  const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+  const mobileSidebarToggle = document.getElementById('mobile-sidebar-toggle');
+  const closeSidebarBtn = document.getElementById('close-sidebar-btn');
+  const mobileUploadTrigger = document.getElementById('mobile-upload-trigger');
+  const mobileViewPdfBtn = document.getElementById('mobile-view-pdf-btn');
+  const mobileDocLabel = document.getElementById('mobile-doc-label');
+  const mobileDocDot = document.getElementById('mobile-doc-dot');
+
+  function openMobileSidebar() {
+    if (!pdfSidebar) return;
+    pdfSidebar.classList.remove('-translate-x-full');
+    if (sidebarBackdrop) sidebarBackdrop.classList.remove('hidden');
+  }
+
+  function closeMobileSidebar() {
+    if (!pdfSidebar) return;
+    pdfSidebar.classList.add('-translate-x-full');
+    if (sidebarBackdrop) sidebarBackdrop.classList.add('hidden');
+  }
+
+  if (mobileSidebarToggle) mobileSidebarToggle.addEventListener('click', openMobileSidebar);
+  if (closeSidebarBtn) closeSidebarBtn.addEventListener('click', closeMobileSidebar);
+  if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+  if (mobileUploadTrigger) {
+    mobileUploadTrigger.addEventListener('click', () => fileInput.click());
+  }
+  if (mobileViewPdfBtn) {
+    mobileViewPdfBtn.addEventListener('click', () => {
+      if (currentFilename) openPdfViewer(currentFilename);
+    });
+  }
 
   let currentFilename = null;
   let isQuerying = false;
@@ -34,13 +69,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (data.api_key_configured) {
         apiKeyStatus.innerHTML = `
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span class="text-xs text-emerald-300 font-medium">Gemini Connected (${data.model})</span>
+          <span class="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+          <span class="text-[10px] sm:text-xs text-emerald-300 font-medium truncate">Gemini Connected (${data.model})</span>
         `;
       } else {
         apiKeyStatus.innerHTML = `
-          <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
-          <span class="text-xs text-amber-300 font-medium">Key Missing in .env</span>
+          <span class="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+          <span class="text-[10px] sm:text-xs text-amber-300 font-medium truncate">Key Missing in .env</span>
         `;
       }
 
@@ -112,6 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       currentFilename = data.filename;
       showDocInfo(data.filename, data.total_pages, data.total_chunks);
+      closeMobileSidebar();
 
       appendSystemMessage(`📄 <b>${data.filename}</b> successfully indexed! (${data.total_pages} pages, ${data.total_chunks} chunks). You can now ask questions.`);
     } catch (err) {
@@ -126,6 +162,20 @@ document.addEventListener('DOMContentLoaded', () => {
     docPages.innerText = `${pages} Pages`;
     docChunks.innerText = `${chunks} Chunks`;
     docInfoCard.classList.remove('hidden');
+
+    // Update mobile quick document bar
+    if (mobileDocLabel) {
+      mobileDocLabel.innerText = `${name} (${pages}p)`;
+      mobileDocLabel.classList.remove('text-slate-300');
+      mobileDocLabel.classList.add('text-sky-300', 'font-medium');
+    }
+    if (mobileDocDot) {
+      mobileDocDot.classList.remove('bg-slate-500');
+      mobileDocDot.classList.add('bg-emerald-400', 'animate-pulse');
+    }
+    if (mobileViewPdfBtn) {
+      mobileViewPdfBtn.classList.remove('hidden');
+    }
   }
 
   // 3. Reset Button
@@ -136,6 +186,19 @@ document.addEventListener('DOMContentLoaded', () => {
       if (res.ok) {
         docInfoCard.classList.add('hidden');
         currentFilename = null;
+        if (mobileDocLabel) {
+          mobileDocLabel.innerText = 'No PDF loaded yet';
+          mobileDocLabel.classList.remove('text-sky-300', 'font-medium');
+          mobileDocLabel.classList.add('text-slate-300');
+        }
+        if (mobileDocDot) {
+          mobileDocDot.classList.remove('bg-emerald-400', 'animate-pulse');
+          mobileDocDot.classList.add('bg-slate-500');
+        }
+        if (mobileViewPdfBtn) {
+          mobileViewPdfBtn.classList.add('hidden');
+        }
+        closeMobileSidebar();
         appendSystemMessage("🗑️ Knowledge base has been reset. Upload a new PDF to proceed.");
       }
     } catch (err) {
@@ -147,6 +210,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (viewPdfBtn) {
     viewPdfBtn.addEventListener('click', () => {
       if (!currentFilename) return;
+      closeMobileSidebar();
       openPdfViewer(currentFilename);
     });
   }
@@ -154,10 +218,13 @@ document.addEventListener('DOMContentLoaded', () => {
   closePdfModal.addEventListener('click', () => {
     pdfModal.classList.add('hidden');
     pdfFrame.src = '';
+    if (openPdfNewtab) openPdfNewtab.href = '#';
   });
 
   function openPdfViewer(filename, pageNumber = 1) {
-    pdfFrame.src = `/api/pdf/${encodeURIComponent(filename)}#page=${pageNumber}`;
+    const pdfUrl = `/api/pdf/${encodeURIComponent(filename)}#page=${pageNumber}`;
+    pdfFrame.src = pdfUrl;
+    if (openPdfNewtab) openPdfNewtab.href = pdfUrl;
     pdfModal.classList.remove('hidden');
   }
 
@@ -202,16 +269,16 @@ document.addEventListener('DOMContentLoaded', () => {
       isQuerying = false;
       sendBtn.disabled = false;
       if (window.hologramScene) window.hologramScene.setQueryingState(false);
-      chatInput.focus();
+      if (window.innerWidth >= 768) chatInput.focus();
     }
   });
 
   // Helper: Append User Message
   function appendUserMessage(text) {
     const el = document.createElement('div');
-    el.className = 'flex justify-end mb-4 animate-fade-in';
+    el.className = 'flex justify-end mb-3 sm:mb-4 animate-fade-in';
     el.innerHTML = `
-      <div class="max-w-[80%] rounded-2xl rounded-tr-sm bg-gradient-to-r from-sky-600 to-indigo-600 p-4 text-white shadow-lg text-sm leading-relaxed">
+      <div class="max-w-[90%] sm:max-w-[80%] rounded-2xl rounded-tr-sm bg-gradient-to-r from-sky-600 to-indigo-600 px-3.5 py-3 sm:p-4 text-white shadow-lg text-sm leading-relaxed break-words">
         ${escapeHtml(text)}
       </div>
     `;
@@ -310,12 +377,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     el.innerHTML = `
-      <div class="max-w-[90%] glass-panel-glow rounded-2xl rounded-tl-sm p-5 text-slate-200 shadow-xl border border-sky-500/20">
+      <div class="max-w-[96%] sm:max-w-[90%] glass-panel-glow rounded-2xl rounded-tl-sm p-3.5 sm:p-5 text-slate-200 shadow-xl border border-sky-500/20 overflow-hidden">
         <div class="flex items-center gap-2 mb-2 pb-2 border-b border-slate-800/80">
-          <div class="w-6 h-6 rounded-full bg-gradient-to-tr from-sky-500 to-indigo-500 flex items-center justify-center text-white text-[11px] font-black">
+          <div class="w-6 h-6 rounded-full bg-gradient-to-tr from-sky-500 to-indigo-500 flex items-center justify-center text-white text-[11px] font-black shrink-0">
             AI
           </div>
-          <span class="text-xs font-bold text-sky-300 uppercase tracking-wider">Aura Document Intelligence</span>
+          <span class="text-xs font-bold text-sky-300 uppercase tracking-wider truncate">Aura Document Intelligence</span>
         </div>
         <div class="prose-custom text-sm text-slate-200">
           ${parsedHtml}
